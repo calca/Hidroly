@@ -11,7 +11,7 @@ class NotificationService {
 
   Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings(
-      "@mipmap/ic_launcher"
+      "@mipmap/ic_launcher_monochrome"
     );
 
     final InitializationSettings initializationSettings = 
@@ -34,6 +34,7 @@ class NotificationService {
       channelDescription: 'Get reminders to drink water throughout the day',
       importance: Importance.max,
       priority: Priority.high,
+      icon: '@mipmap/ic_launcher_monochrome',
     );
 
     final notificationDetails = NotificationDetails(
