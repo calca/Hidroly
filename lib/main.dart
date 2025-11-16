@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hidroly/config/providers.dart';
+import 'package:hidroly/domain/models/history_entry.dart';
 import 'package:hidroly/l10n/app_localizations.dart';
 import 'package:hidroly/pages/home_page.dart';
 import 'package:hidroly/provider/custom_cups_provider.dart';
+import 'package:hidroly/provider/daily_history_provider.dart';
 import 'package:hidroly/provider/day_provider.dart';
 import 'package:hidroly/provider/progress_notification_provider.dart';
 import 'package:hidroly/provider/settings_provider.dart';
@@ -74,12 +76,24 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   void _setupNotificationCallback() {
     widget.notificationService.onNotificationAction = (amount) async {
       final dayProvider = context.read<DayProvider>();
+      final dailyHistoryProvider = context.read<DailyHistoryProvider>();
       final progressNotificationProvider = context.read<ProgressNotificationProvider>();
       
       await dayProvider.addWater(amount);
       
-      // Update the progress notification
+      // Add to history
       final day = dayProvider.day;
+      if (day != null && day.id != null) {
+        await dailyHistoryProvider.create(
+          HistoryEntry(
+            dayId: day.id!,
+            amount: amount,
+            dateTime: DateTime.now().toUtc(),
+          ),
+        );
+      }
+      
+      // Update the progress notification
       final customCups = context.read<CustomCupsProvider>().customCups;
       final isMetric = context.read<SettingsProvider>().isMetric;
       
