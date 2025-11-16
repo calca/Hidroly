@@ -28,7 +28,8 @@ void callbackDispatcher() {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await NotificationService().initialize();
+  final notificationService = NotificationService();
+  await notificationService.initialize();
   await Workmanager().initialize(
     callbackDispatcher
   );
@@ -36,7 +37,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: Providers().providers,
-      child: const MainApp(),
+      child: MainApp(notificationService: notificationService),
     )
   );
 }
@@ -45,7 +46,9 @@ class MainApp extends StatefulWidget {
   static ValueNotifier<ThemeMode> themeNotifier =
     ValueNotifier(ThemeMode.system);
   
-  const MainApp({super.key});
+  final NotificationService notificationService;
+  
+  const MainApp({super.key, required this.notificationService});
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -60,7 +63,34 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       ThemeMode? theme = await context.read<SettingsProvider>().readTheme();
       MainApp.themeNotifier.value = theme;
+      
+      // Set up notification action callback
+      _setupNotificationCallback();
     });
+  }
+
+  void _setupNotificationCallback() {
+    widget.notificationService.onNotificationAction = (amount) async {
+      final dayProvider = context.read<DayProvider>();
+      final progressNotificationProvider = context.read<ProgressNotificationProvider>();
+      
+      await dayProvider.addWater(amount);
+      
+      // Update the progress notification
+      final day = dayProvider.day;
+      final customCups = context.read<CustomCupsProvider>().customCups;
+      final isMetric = context.read<SettingsProvider>().isMetric;
+      
+      if (day != null) {
+        await progressNotificationProvider.showOrUpdateNotification(
+          context: context,
+          currentAmount: day.currentAmount,
+          dailyGoal: day.dailyGoal,
+          customCups: customCups,
+          isMetric: isMetric,
+        );
+      }
+    };
   }
 
   @override

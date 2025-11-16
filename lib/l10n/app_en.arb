@@ -155,5 +155,7 @@
         "example": "2ml"
       }
     }
-  }
+  },
+
+  "progressNotificationCompleted": "completed"
 }

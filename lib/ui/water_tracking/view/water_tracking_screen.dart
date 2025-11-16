@@ -4,8 +4,10 @@ import 'package:hidroly/domain/models/day.dart';
 import 'package:hidroly/l10n/app_localizations.dart';
 import 'package:hidroly/pages/settings_page.dart';
 import 'package:hidroly/pages/setup_page.dart';
+import 'package:hidroly/provider/custom_cups_provider.dart';
 import 'package:hidroly/provider/day_provider.dart';
 import 'package:hidroly/provider/settings_provider.dart';
+import 'package:hidroly/provider/progress_notification_provider.dart';
 import 'package:hidroly/ui/core/theme/app_colors.dart';
 import 'package:hidroly/utils/app_date_utils.dart';
 import 'package:hidroly/widgets/home/daily_history_bottom_sheet.dart';
@@ -34,8 +36,47 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen> {
       if(!initialized && mounted) {
         Navigator.of(context)
           .pushReplacement(MaterialPageRoute(builder: (_) => SetupPage()));
+      } else if (mounted) {
+        // Initialize progress notification after home is initialized
+        _setupProgressNotification();
       }
     });
+  }
+
+  void _setupProgressNotification() {
+    final progressNotificationProvider = context.read<ProgressNotificationProvider>();
+    final dayProvider = context.read<DayProvider>();
+    
+    // Set up callback to handle water additions from notification
+    progressNotificationProvider.onAddWater = (amount) async {
+      await dayProvider.addWater(amount);
+      if (mounted) {
+        await _updateProgressNotification();
+      }
+    };
+
+    // Enable and show initial progress notification
+    progressNotificationProvider.enableProgressNotification();
+    _updateProgressNotification();
+  }
+
+  Future<void> _updateProgressNotification() async {
+    if (!mounted) return;
+    
+    final day = context.read<DayProvider>().day;
+    final customCups = context.read<CustomCupsProvider>().customCups;
+    final isMetric = context.read<SettingsProvider>().isMetric;
+    final progressNotificationProvider = context.read<ProgressNotificationProvider>();
+
+    if (day != null) {
+      await progressNotificationProvider.showOrUpdateNotification(
+        context: context,
+        currentAmount: day.currentAmount,
+        dailyGoal: day.dailyGoal,
+        customCups: customCups,
+        isMetric: isMetric,
+      );
+    }
   }
 
   @override

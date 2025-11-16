@@ -8,6 +8,8 @@ import 'package:hidroly/provider/app_state_provider.dart';
 import 'package:hidroly/provider/custom_cups_provider.dart';
 import 'package:hidroly/provider/daily_history_provider.dart';
 import 'package:hidroly/provider/day_provider.dart';
+import 'package:hidroly/provider/settings_provider.dart';
+import 'package:hidroly/provider/progress_notification_provider.dart';
 import 'package:hidroly/utils/unit_tools.dart';
 import 'package:hidroly/widgets/input/number_input_dialog.dart';
 import 'package:provider/provider.dart';
@@ -210,6 +212,9 @@ class _WaterActionButtonsState extends State<WaterActionButtons> {
                 
                     if(!context.mounted) return;
                     await saveWaterToHistory(context, amount);
+                    
+                    if(!context.mounted) return;
+                    await updateProgressNotification(context);
                   },
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadiusGeometry.circular(12)
@@ -276,5 +281,22 @@ class _WaterActionButtonsState extends State<WaterActionButtons> {
         dateTime: DateTime.now().toUtc()
       )
     );
+  }
+
+  Future<void> updateProgressNotification(BuildContext context) async {
+    final day = context.read<DayProvider>().day;
+    final customCups = context.read<CustomCupsProvider>().customCups;
+    final isMetric = context.read<SettingsProvider>().isMetric;
+    final progressNotificationProvider = context.read<ProgressNotificationProvider>();
+
+    if (day != null) {
+      await progressNotificationProvider.showOrUpdateNotification(
+        context: context,
+        currentAmount: day.currentAmount,
+        dailyGoal: day.dailyGoal,
+        customCups: customCups,
+        isMetric: isMetric,
+      );
+    }
   }
 }

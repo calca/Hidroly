@@ -8,6 +8,7 @@ import 'package:hidroly/provider/custom_cups_provider.dart';
 import 'package:hidroly/provider/daily_history_provider.dart';
 import 'package:hidroly/provider/day_provider.dart';
 import 'package:hidroly/provider/settings_provider.dart';
+import 'package:hidroly/provider/progress_notification_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
@@ -17,6 +18,7 @@ final class Providers {
     
     ChangeNotifierProvider(create: (_) => SettingsProvider()),
     ChangeNotifierProvider(create: (_) => AppStateProvider()),
+    ChangeNotifierProvider(create: (_) => ProgressNotificationProvider()),
 
     // Repositories
     ProxyProvider<DatabaseService, DayRepository>(
