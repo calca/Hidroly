@@ -27,6 +27,7 @@ Hidroly is a friendly, open-source Flutter app that helps you stay hydrated by t
 ## Features
 * 🧠 **Smart Daily Goals** - Automatically calculates your ideal daily intake and schedules reminders based on your age, weight, and sleep schedule.
 * 💧 **Intelligent Notifications** - Receive timely reminders throughout the day, automatically paused during your sleep hours.
+* 📲 **Persistent Progress Notification (Android)** - Stay on top of your hydration with an always-visible notification showing your daily progress, complete with quick-action buttons to log water instantly.
 * 🥤 **Flexible Logging** - Log any amount with custom cup sizes tailored to your routine.
 * 🎯 **Adaptive Goals** - Set a manual goal or let the app adjust it dynamically based on your data.
 * 📏 **Unit Options** - Choose between metric and imperial measurements.
