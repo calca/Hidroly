@@ -7,6 +7,8 @@ import 'package:hidroly/provider/app_state_provider.dart';
 import 'package:hidroly/provider/custom_cups_provider.dart';
 import 'package:hidroly/provider/daily_history_provider.dart';
 import 'package:hidroly/provider/day_provider.dart';
+import 'package:hidroly/provider/settings_provider.dart';
+import 'package:hidroly/provider/progress_notification_provider.dart';
 import 'package:hidroly/utils/unit_tools.dart';
 import 'package:hidroly/widgets/input/form_number_input_field.dart';
 import 'package:provider/provider.dart';
@@ -131,6 +133,9 @@ class _FabHomeState extends State<FabHome> {
                       dateTime: DateTime.now().toUtc()
                     )
                   );
+                  
+                  if(!context.mounted) return;
+                  await updateProgressNotification(context);
                 } else {
                   success = await context.read<CustomCupsProvider>().createCustomCup(
                     widget.isMetric ? amount.round() : UnitTools.flOzToMl(amount)
@@ -174,5 +179,22 @@ class _FabHomeState extends State<FabHome> {
   void _toggleEditMode(bool editMode) {
     context.read<AppStateProvider>().editMode = !editMode;
     context.read<CustomCupsProvider>().loadCustomCups();
+  }
+
+  Future<void> updateProgressNotification(BuildContext context) async {
+    final day = context.read<DayProvider>().day;
+    final customCups = context.read<CustomCupsProvider>().customCups;
+    final isMetric = context.read<SettingsProvider>().isMetric;
+    final progressNotificationProvider = context.read<ProgressNotificationProvider>();
+
+    if (day != null) {
+      await progressNotificationProvider.showOrUpdateNotification(
+        context: context,
+        currentAmount: day.currentAmount,
+        dailyGoal: day.dailyGoal,
+        customCups: customCups,
+        isMetric: isMetric,
+      );
+    }
   }
 }

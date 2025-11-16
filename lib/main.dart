@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:hidroly/config/providers.dart';
+import 'package:hidroly/domain/models/history_entry.dart';
 import 'package:hidroly/l10n/app_localizations.dart';
 import 'package:hidroly/pages/home_page.dart';
+import 'package:hidroly/provider/custom_cups_provider.dart';
+import 'package:hidroly/provider/daily_history_provider.dart';
 import 'package:hidroly/provider/day_provider.dart';
+import 'package:hidroly/provider/progress_notification_provider.dart';
 import 'package:hidroly/provider/settings_provider.dart';
 import 'package:hidroly/data/services/notifications/notification_service.dart';
 import 'package:hidroly/data/services/notifications/notification_task_service.dart';
@@ -28,7 +32,8 @@ void callbackDispatcher() {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await NotificationService().initialize();
+  final notificationService = NotificationService();
+  await notificationService.initialize();
   await Workmanager().initialize(
     callbackDispatcher
   );
@@ -36,7 +41,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: Providers().providers,
-      child: const MainApp(),
+      child: MainApp(notificationService: notificationService),
     )
   );
 }
@@ -45,7 +50,9 @@ class MainApp extends StatefulWidget {
   static ValueNotifier<ThemeMode> themeNotifier =
     ValueNotifier(ThemeMode.system);
   
-  const MainApp({super.key});
+  final NotificationService notificationService;
+  
+  const MainApp({super.key, required this.notificationService});
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -60,7 +67,46 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       ThemeMode? theme = await context.read<SettingsProvider>().readTheme();
       MainApp.themeNotifier.value = theme;
+      
+      // Set up notification action callback
+      _setupNotificationCallback();
     });
+  }
+
+  void _setupNotificationCallback() {
+    widget.notificationService.onNotificationAction = (amount) async {
+      final dayProvider = context.read<DayProvider>();
+      final dailyHistoryProvider = context.read<DailyHistoryProvider>();
+      final progressNotificationProvider = context.read<ProgressNotificationProvider>();
+      
+      await dayProvider.addWater(amount);
+      
+      // Add to history
+      final day = dayProvider.day;
+      if (day != null && day.id != null) {
+        await dailyHistoryProvider.create(
+          HistoryEntry(
+            dayId: day.id!,
+            amount: amount,
+            dateTime: DateTime.now().toUtc(),
+          ),
+        );
+      }
+      
+      // Update the progress notification
+      final customCups = context.read<CustomCupsProvider>().customCups;
+      final isMetric = context.read<SettingsProvider>().isMetric;
+      
+      if (day != null) {
+        await progressNotificationProvider.showOrUpdateNotification(
+          context: context,
+          currentAmount: day.currentAmount,
+          dailyGoal: day.dailyGoal,
+          customCups: customCups,
+          isMetric: isMetric,
+        );
+      }
+    };
   }
 
   @override
